@@ -1,92 +1,112 @@
 import React from 'react';
-import { Loader2, CheckCircle, AlertTriangle, Clock } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Clock, Database, Loader2, Sparkles } from 'lucide-react';
+
+const PHASES = [
+  { key: 'retrieve', label: 'Retrieve', Icon: Database },
+  { key: 'generate', label: 'Generate', Icon: Sparkles },
+  { key: 'validate', label: 'Validate', Icon: CheckCircle2 },
+  { key: 'deliver', label: 'Deliver', Icon: Loader2 },
+];
 
 export default function ProgressBar({
   status,
   acceptedCount,
   totalRequested,
   elapsedSeconds,
-  errorMessage
+  errorMessage,
+  wsStatus,
 }) {
   const percentage = totalRequested > 0 ? Math.min(100, Math.round((acceptedCount / totalRequested) * 100)) : 0;
 
-  let statusBg = '#0B192C';
-  let statusText = 'Processing Batches';
-
+  let statusText = 'Generation in progress';
+  let statusSub = 'Batches are being drafted and checked';
   if (status === 'completed') {
-    statusBg = '#0B192C';
-    statusText = 'Generation Completed';
+    statusText = 'Generation complete';
+    statusSub = 'Every validated question is ready below';
+  } else if (status === 'partial') {
+    statusText = 'Partial result';
+    statusSub = 'The retry budget was reached before the full target';
   } else if (status === 'error') {
-    statusBg = '#990000';
-    statusText = 'Generation Failed';
+    statusText = 'Generation stopped';
+    statusSub = 'Review the details and try a new configuration';
   } else if (acceptedCount > 0 && acceptedCount < totalRequested) {
-    statusText = 'Streaming Valid Questions...';
+    statusText = 'Streaming validated questions';
+    statusSub = 'Answers appear here as they pass validation';
   }
 
-  return (
-    <div style={{
-      backgroundColor: '#FFFDF9',
-      border: '2px solid #0B192C',
-      padding: '1.25rem 1.5rem',
-      marginBottom: '2rem'
-    }}>
-      <div style={{
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        marginBottom: '0.75rem',
-        flexWrap: 'wrap',
-        gap: '0.5rem'
-      }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-          {status === 'processing' && <Loader2 className="animate-spin" size={20} color="#990000" />}
-          {status === 'completed' && <CheckCircle size={20} color="#0B192C" />}
-          {status === 'error' && <AlertTriangle size={20} color="#990000" />}
+  let currentPhase = 1;
+  if (wsStatus === 'retrieval_started') currentPhase = 0;
+  else if (wsStatus === 'retrieval_completed' || wsStatus === 'generation_started') currentPhase = 1;
+  else if (acceptedCount > 0) currentPhase = 3;
+  if (status === 'completed' || status === 'partial') currentPhase = PHASES.length;
 
-          <span style={{ fontWeight: '700', fontSize: '1rem', color: '#0B192C', fontFamily: 'Georgia, serif' }}>
-            {statusText}
+  const StatusIcon =
+    status === 'completed' || status === 'partial'
+      ? CheckCircle2
+      : status === 'error'
+        ? AlertTriangle
+        : Loader2;
+
+  return (
+    <div className="card run-card">
+      <div className="run-top">
+        <div className="run-status">
+          <span className="run-status-icon">
+            <StatusIcon size={20} className={status === 'processing' || status === 'started' ? 'spin' : ''} />
+          </span>
+          <span>
+            <span className="run-status-text">{statusText}</span>
+            <p className="run-status-sub">{statusSub}</p>
           </span>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '1.25rem', fontSize: '0.88rem', fontWeight: '600' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.3rem', color: '#2C3E55' }}>
-            <Clock size={16} color="#990000" />
-            <span>Elapsed: {elapsedSeconds}s</span>
+        <div className="run-stats">
+          <div className="run-stat">
+            <span className="run-stat-label"><Clock size={13} /> Elapsed</span>
+            <span className="run-stat-value">{elapsedSeconds}s</span>
           </div>
-
-          <div style={{ color: '#0B192C' }}>
-            <span style={{ fontSize: '1.1rem', color: '#990000', fontWeight: '800' }}>{acceptedCount}</span> / {totalRequested} Valid Questions
+          <div className="run-stat">
+            <span className="run-stat-label"><Sparkles size={13} /> Valid questions</span>
+            <span className="run-stat-value accent">{acceptedCount} / {totalRequested}</span>
           </div>
         </div>
       </div>
 
-      {/* Progress Bar Container */}
-      <div style={{
-        width: '100%',
-        height: '14px',
-        backgroundColor: '#EFE8DA',
-        border: '1px solid #0B192C',
-        overflow: 'hidden'
-      }}>
-        <div style={{
-          height: '100%',
-          width: `${percentage}%`,
-          backgroundColor: status === 'error' ? '#990000' : '#0B192C',
-          transition: 'width 0.3s ease-in-out'
-        }} />
+      <div
+        className="progress-track"
+        role="progressbar"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={percentage}
+      >
+        <div className="progress-fill" style={{ width: `${percentage}%` }} />
+      </div>
+
+      <div className="phase-strip" style={{ marginTop: 18, marginBottom: 0 }}>
+        {PHASES.map((phase, index) => {
+          const done = currentPhase > index;
+          const active = currentPhase === index;
+          return (
+            <div key={phase.key} className={`phase ${done ? 'done' : ''} ${active ? 'active' : ''}`}>
+              <span className="phase-dot">
+                {done ? (
+                  <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="m5 12 5 5 9-10" />
+                  </svg>
+                ) : (
+                  index + 1
+                )}
+              </span>
+              {phase.label}
+            </div>
+          );
+        })}
       </div>
 
       {errorMessage && (
-        <div style={{
-          marginTop: '0.75rem',
-          padding: '0.5rem 0.75rem',
-          backgroundColor: '#F9ECEC',
-          border: '1px solid #990000',
-          color: '#990000',
-          fontSize: '0.85rem',
-          fontWeight: '600'
-        }}>
-          Error: {errorMessage}
+        <div className="error-banner" role="alert">
+          <AlertTriangle size={16} />
+          {errorMessage}
         </div>
       )}
     </div>

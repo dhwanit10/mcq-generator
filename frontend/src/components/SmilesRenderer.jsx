@@ -1,18 +1,25 @@
 import React, { useEffect, useRef, useState } from 'react';
 import SmilesDrawer from 'smiles-drawer';
+import { FlaskConical } from 'lucide-react';
+import { useTheme } from '../theme-context';
 
 /**
- * Renders chemical molecular structures using SmilesDrawer.
- * Preserves SmilesDrawer's native centered viewBox for complete structure visibility.
- * Adheres strictly to the cream/navy/crimson palette with zero latency.
+ * Depicts molecular structures with SmilesDrawer. The drawing logic is
+ * unchanged — only atom colours follow the active theme.
  */
 export default function SmilesRenderer({ smiles }) {
   const containerRef = useRef(null);
-  const [error, setError] = useState(false);
+  const [errorState, setErrorState] = useState({ smiles: null, failed: false });
+  const { theme } = useTheme();
+  const error = errorState.smiles === smiles && errorState.failed;
 
   useEffect(() => {
     if (!smiles || !containerRef.current) return;
-    setError(false);
+
+    const isDark = theme === 'dark';
+    const base = isDark ? '#EFEBE0' : '#2B302B';
+    const accent = isDark ? '#A3495E' : '#6E2233';
+    const sage = isDark ? '#A3AF9E' : '#8B9689';
 
     try {
       const drawerWidth = 360;
@@ -25,21 +32,21 @@ export default function SmilesRenderer({ smiles }) {
         padding: 20,
         themes: {
           light: {
-            C: '#0B192C',
-            O: '#990000',
-            N: '#0B192C',
-            F: '#0B192C',
-            CL: '#0B192C',
-            BR: '#990000',
-            I: '#990000',
-            P: '#990000',
-            S: '#990000',
-            B: '#0B192C',
-            SI: '#0B192C',
-            H: '#0B192C',
-            BACKGROUND: 'transparent'
-          }
-        }
+            C: base,
+            O: accent,
+            N: base,
+            F: base,
+            CL: base,
+            BR: sage,
+            I: sage,
+            P: sage,
+            S: sage,
+            B: base,
+            SI: base,
+            H: base,
+            BACKGROUND: 'transparent',
+          },
+        },
       });
 
       SmilesDrawer.parse(
@@ -48,7 +55,6 @@ export default function SmilesRenderer({ smiles }) {
           try {
             const svg = drawer.draw(tree, null, 'light');
             if (containerRef.current && svg) {
-              // Preserve the native viewBox calculated by SmilesDrawer so the molecule is fully centered
               svg.style.width = '100%';
               svg.style.height = 'auto';
               svg.style.maxWidth = `${drawerWidth}px`;
@@ -61,86 +67,36 @@ export default function SmilesRenderer({ smiles }) {
             }
           } catch (err) {
             console.warn('[SmilesRenderer] Render error:', err);
-            setError(true);
+            setErrorState({ smiles, failed: true });
           }
         },
         (err) => {
           console.warn('[SmilesRenderer] Parse error for SMILES:', smiles, err);
-          setError(true);
-        }
+          setErrorState({ smiles, failed: true });
+        },
       );
     } catch (e) {
       console.warn('[SmilesRenderer] Init error:', e);
-      setError(true);
+      setErrorState({ smiles, failed: true });
     }
-  }, [smiles]);
+  }, [smiles, theme]);
 
   if (!smiles) return null;
 
   return (
-    <div style={{
-      margin: '1rem 0',
-      border: '1px solid #DFD5C4',
-      backgroundColor: '#FFFDF9',
-      padding: '0.75rem'
-    }}>
-      <div style={{
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        marginBottom: '0.6rem',
-        borderBottom: '1px solid #DFD5C4',
-        paddingBottom: '0.4rem',
-        flexWrap: 'wrap',
-        gap: '0.4rem'
-      }}>
-        <span style={{
-          fontSize: '0.75rem',
-          fontWeight: '700',
-          color: '#990000',
-          textTransform: 'uppercase',
-          letterSpacing: '0.5px'
-        }}>
-          Chemical Structure
-        </span>
-        <span style={{
-          fontSize: '0.72rem',
-          fontFamily: 'monospace',
-          color: '#0B192C',
-          backgroundColor: '#F8F4EC',
-          padding: '0.15rem 0.5rem',
-          border: '1px solid #DFD5C4',
-          wordBreak: 'break-all'
-        }}>
-          {smiles}
-        </span>
+    <div className="visual-frame">
+      <div className="visual-head">
+        <span className="visual-title"><FlaskConical size={14} /> Chemical structure</span>
+        <span className="smiles-code">{smiles}</span>
       </div>
 
-      <div
-        ref={containerRef}
-        style={{
-          minHeight: '220px',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          backgroundColor: '#FBF9F4',
-          padding: '1rem',
-          boxSizing: 'border-box'
-        }}
-      >
+      <div className="molecule" ref={containerRef}>
         {error ? (
-          <div style={{
-            fontSize: '0.8rem',
-            color: '#990000',
-            fontStyle: 'italic',
-            textAlign: 'center'
-          }}>
-            Structure rendering unavailable for: <code style={{ fontFamily: 'monospace' }}>{smiles}</code>
-          </div>
+          <span className="visual-message">
+            Structure unavailable for <code>{smiles}</code>
+          </span>
         ) : (
-          <div style={{ fontSize: '0.75rem', color: '#0B192C' }}>
-            Depicting molecular structure...
-          </div>
+          <span className="visual-message">Depicting molecular structure...</span>
         )}
       </div>
     </div>

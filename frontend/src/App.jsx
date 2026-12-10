@@ -1,11 +1,19 @@
 import React, { useState, useEffect, useRef } from 'react';
 import Header from './components/Header';
+import Footer from './components/Footer';
 import NotesUploadForm from './components/NotesUploadForm';
 import GenerationForm from './components/GenerationForm';
 import ProgressBar from './components/ProgressBar';
 import QuestionCard from './components/QuestionCard';
 import MetricsPanel from './components/MetricsPanel';
-import { RefreshCw, Database, Zap } from 'lucide-react';
+import {
+  BookOpen,
+  CheckCircle2,
+  Database,
+  RefreshCw,
+  ShieldCheck,
+  Sparkles,
+} from 'lucide-react';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || import.meta.env.VITE_API_URL || 'http://localhost:8000';
 const WS_BASE_URL = import.meta.env.VITE_WS_BASE_URL || API_BASE_URL.replace(/^http/, 'ws');
@@ -19,7 +27,7 @@ export default function App() {
 
   // ── Generation job state ──
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [jobId, setJobId] = useState(null);
+  const [, setJobId] = useState(null);
   const [status, setStatus] = useState('idle'); // idle | started | processing | completed | partial | error
   const [totalRequested, setTotalRequested] = useState(0);
   const [acceptedQuestions, setAcceptedQuestions] = useState([]);
@@ -150,7 +158,6 @@ export default function App() {
 
       // Connect to WebSocket (same path for both modes)
       connectWebSocket(data.job_id);
-
     } catch (err) {
       setIsSubmitting(false);
       setStatus('error');
@@ -260,162 +267,133 @@ export default function App() {
   const isGenerating = status !== 'idle';
 
   return (
-    <div style={{ backgroundColor: '#F8F4EC', minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
+    <div className="app-shell">
       <Header isHealthy={isHealthy} activeMode={activeMode} />
 
-      <main style={{ maxWidth: '1200px', width: '100%', margin: '0 auto', padding: '2rem 1.5rem', flex: 1 }}>
-
-        {/* ── Tab Navigation (only shown when not generating) ── */}
-        {!isGenerating && (
-          <div style={{ display: 'flex', marginBottom: '2rem', borderBottom: '2px solid #0B192C' }}>
-            {[
-              { key: 'generate', label: 'Generate MCQs', icon: <Zap size={15} /> },
-              { key: 'index', label: 'Index Study Notes', icon: <Database size={15} /> },
-            ].map(({ key, label, icon }) => (
+      <div className="app-body">
+        <main className="workspace">
+          {!isGenerating && (
+            <div className="tab-bar" role="tablist" aria-label="Workspace sections">
               <button
-                key={key}
                 type="button"
-                onClick={() => setActiveTab(key)}
-                style={{
-                  padding: '0.65rem 1.25rem',
-                  backgroundColor: activeTab === key ? '#0B192C' : 'transparent',
-                  color: activeTab === key ? '#FFFDF9' : '#0B192C',
-                  border: 'none',
-                  borderBottom: activeTab === key ? '2px solid #990000' : '2px solid transparent',
-                  cursor: 'pointer',
-                  fontWeight: '700',
-                  fontSize: '0.88rem',
-                  letterSpacing: '0.02em',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '0.4rem',
-                  marginBottom: '-2px',
-                  fontFamily: 'inherit',
-                }}
+                role="tab"
+                aria-selected={activeTab === 'generate'}
+                className={`tab-btn ${activeTab === 'generate' ? 'active' : ''}`}
+                onClick={() => setActiveTab('generate')}
               >
-                {icon}
-                {label}
+                <Sparkles size={16} /> Generate MCQs
               </button>
-            ))}
-          </div>
-        )}
-
-        {/* ── Index Notes Tab ── */}
-        {!isGenerating && activeTab === 'index' && (
-          <NotesUploadForm apiBase={API_BASE_URL} />
-        )}
-
-        {/* ── Generate MCQs Tab (form, idle) ── */}
-        {!isGenerating && activeTab === 'generate' && (
-          <GenerationForm onSubmit={handleStartGeneration} isSubmitting={isSubmitting} />
-        )}
-
-        {/* ── Live Generation View ── */}
-        {isGenerating && (
-          <div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
               <button
-                onClick={handleReset}
-                style={{
-                  backgroundColor: '#0B192C',
-                  color: '#FFFDF9',
-                  border: '1px solid #0B192C',
-                  padding: '0.4rem 0.85rem',
-                  fontWeight: '600',
-                  fontSize: '0.82rem',
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '0.4rem',
-                  fontFamily: 'inherit',
-                }}
+                type="button"
+                role="tab"
+                aria-selected={activeTab === 'index'}
+                className={`tab-btn ${activeTab === 'index' ? 'active' : ''}`}
+                onClick={() => setActiveTab('index')}
               >
-                <RefreshCw size={14} />
-                Configure New Job
+                <Database size={16} /> Index notes
               </button>
+            </div>
+          )}
 
-              {/* WebSocket phase indicator (RAG retrieval phases) */}
-              {wsStatus && wsStatus !== 'generation_started' && (
-                <div style={{
-                  padding: '0.35rem 0.75rem',
-                  backgroundColor: '#13243A',
-                  color: '#DFD5C4',
-                  border: '1px solid #DFD5C4',
-                  fontSize: '0.8rem',
-                  fontWeight: '600',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '0.4rem',
-                }}>
-                  <Database size={13} />
-                  {wsStatus === 'retrieval_started' && 'Retrieving evidence from vector store...'}
-                  {wsStatus === 'retrieval_completed' && 'Evidence retrieved — starting generation'}
+          {/* ── Idle: setup views ── */}
+          {!isGenerating && activeTab === 'generate' && (
+            <>
+              <div className="page-head">
+                <h1 className="page-title">Create a question set</h1>
+                <p className="page-subtitle">
+                  Grounded in your indexed notes, checked line by line, and delivered as each question is ready.
+                </p>
+                <div className="head-badges">
+                  <span className="soft-badge"><BookOpen size={13} /> Classes 11 &amp; 12</span>
+                  <span className="soft-badge"><ShieldCheck size={13} /> Four-layer validation</span>
                 </div>
+              </div>
+
+              <GenerationForm onSubmit={handleStartGeneration} isSubmitting={isSubmitting} />
+            </>
+          )}
+
+          {!isGenerating && activeTab === 'index' && (
+            <>
+              <div className="page-head">
+                <h1 className="page-title">Build your knowledge base</h1>
+                <p className="page-subtitle">
+                  Add study material once. From then on, any session can retrieve from it without re-uploading.
+                </p>
+                <div className="head-badges">
+                  <span className="soft-badge"><Database size={13} /> Persistent vector store</span>
+                  <span className="soft-badge"><ShieldCheck size={13} /> Duplicate detection</span>
+                </div>
+              </div>
+
+              <NotesUploadForm apiBase={API_BASE_URL} />
+            </>
+          )}
+
+          {/* ── Live: generation view ── */}
+          {isGenerating && (
+            <>
+              <div className="page-head">
+                <h1 className="page-title">Your questions are on the way</h1>
+                <p className="page-subtitle">
+                  Each answer is checked before it appears below. Timing insights arrive when the run finishes.
+                </p>
+              </div>
+
+              <div className="run-bar">
+                <button type="button" className="btn btn-quiet" onClick={handleReset}>
+                  <RefreshCw size={14} /> New configuration
+                </button>
+
+                {wsStatus && wsStatus !== 'generation_started' && (
+                  <span className="phase-pill">
+                    <Database size={14} />
+                    {wsStatus === 'retrieval_started'
+                      ? 'Retrieving evidence from your notes...'
+                      : 'Evidence ready — starting generation'}
+                  </span>
+                )}
+              </div>
+
+              <ProgressBar
+                status={status}
+                acceptedCount={acceptedQuestions.length}
+                totalRequested={totalRequested}
+                elapsedSeconds={elapsedSeconds}
+                errorMessage={errorMessage}
+                wsStatus={wsStatus}
+              />
+
+              {metrics && <MetricsPanel metrics={metrics} />}
+
+              {acceptedQuestions.length > 0 && (
+                <section>
+                  <div className="questions-head">
+                    <h2 className="questions-title">Validated questions ({acceptedQuestions.length})</h2>
+                    {(status === 'processing' || status === 'started') && (
+                      <span className="live-badge"><span className="health-dot" /> Real-time stream active</span>
+                    )}
+                    {(status === 'completed' || status === 'partial') && (
+                      <span className="soft-badge">
+                        <CheckCircle2 size={14} />
+                        {status === 'completed' ? 'Generation complete' : 'Partial — retry budget reached'}
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="question-list">
+                    {acceptedQuestions.map((q, idx) => (
+                      <QuestionCard key={idx} question={q} index={idx} />
+                    ))}
+                  </div>
+                </section>
               )}
-            </div>
+            </>
+          )}
+        </main>
+      </div>
 
-            <ProgressBar
-              status={status}
-              acceptedCount={acceptedQuestions.length}
-              totalRequested={totalRequested}
-              elapsedSeconds={elapsedSeconds}
-              errorMessage={errorMessage}
-            />
-          </div>
-        )}
-
-        {/* ── Metrics Panel ── */}
-        {metrics && <MetricsPanel metrics={metrics} />}
-
-        {/* ── Question Cards ── */}
-        {acceptedQuestions.length > 0 && (
-          <div style={{ marginTop: '1.5rem' }}>
-            <h2 style={{
-              fontSize: '1.25rem',
-              fontWeight: '700',
-              color: '#0B192C',
-              fontFamily: 'Georgia, serif',
-              marginBottom: '1rem',
-              borderBottom: '2px solid #990000',
-              paddingBottom: '0.5rem',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-            }}>
-              <span>Validated Questions ({acceptedQuestions.length})</span>
-              {(status === 'processing' || status === 'started') && (
-                <span style={{ fontSize: '0.85rem', fontWeight: '600', color: '#990000' }}>
-                  Real-Time Stream Active
-                </span>
-              )}
-              {(status === 'completed' || status === 'partial') && (
-                <span style={{ fontSize: '0.85rem', fontWeight: '600', color: '#0B192C' }}>
-                  {status === 'completed' ? 'Generation Complete' : 'Partial — Retry Budget Exhausted'}
-                </span>
-              )}
-            </h2>
-
-            <div>
-              {acceptedQuestions.map((q, idx) => (
-                <QuestionCard key={idx} question={q} index={idx} />
-              ))}
-            </div>
-          </div>
-        )}
-      </main>
-
-      {/* ── Footer ── */}
-      <footer style={{
-        backgroundColor: '#0B192C',
-        color: '#DFD5C4',
-        textAlign: 'center',
-        padding: '1rem',
-        fontSize: '0.82rem',
-        borderTop: '3px solid #990000',
-        marginTop: '2rem',
-      }}>
-        High-Throughput AI MCQ Generation System &copy; 2026 — FastAPI + Qdrant RAG + React
-      </footer>
+      <Footer />
     </div>
   );
 }

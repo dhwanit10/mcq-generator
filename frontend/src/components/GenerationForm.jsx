@@ -1,5 +1,13 @@
 import React, { useState } from 'react';
-import { Upload, Sliders, Zap, FileText, CheckCircle2, Database } from 'lucide-react';
+import {
+  CheckCircle2,
+  ChevronDown,
+  Database,
+  FileText,
+  SlidersHorizontal,
+  Upload,
+  Zap,
+} from 'lucide-react';
 
 export default function GenerationForm({ onSubmit, isSubmitting }) {
   // Source mode
@@ -7,6 +15,7 @@ export default function GenerationForm({ onSubmit, isSubmitting }) {
 
   // PDF mode
   const [file, setFile] = useState(null);
+  const [isDragging, setIsDragging] = useState(false);
 
   // Notes/RAG mode
   const [subject, setSubject] = useState('maths');
@@ -25,6 +34,13 @@ export default function GenerationForm({ onSubmit, isSubmitting }) {
     if (e.target.files && e.target.files[0]) {
       setFile(e.target.files[0]);
     }
+  };
+
+  const handleDrop = (e) => {
+    e.preventDefault();
+    setIsDragging(false);
+    const dropped = e.dataTransfer?.files?.[0];
+    if (dropped && dropped.type === 'application/pdf') setFile(dropped);
   };
 
   const isSubmitDisabled = isSubmitting || (sourceMode === 'pdf' && !file);
@@ -49,118 +65,65 @@ export default function GenerationForm({ onSubmit, isSubmitting }) {
     }
   };
 
-  const fieldStyle = {
-    width: '100%',
-    padding: '0.6rem 0.8rem',
-    backgroundColor: '#F8F4EC',
-    border: '1px solid #0B192C',
-    color: '#0B192C',
-    fontWeight: '600',
-    boxSizing: 'border-box',
-    fontFamily: 'inherit',
-  };
-
-  const labelStyle = {
-    display: 'block',
-    fontWeight: '600',
-    marginBottom: '0.3rem',
-    fontSize: '0.85rem',
-    color: '#0B192C',
-  };
-
   return (
-    <form onSubmit={handleFormSubmit} style={{
-      backgroundColor: '#FFFDF9',
-      border: '2px solid #0B192C',
-      padding: '1.75rem',
-      marginBottom: '2rem'
-    }}>
-      {/* Title */}
-      <h2 style={{
-        margin: '0 0 1.25rem 0',
-        fontSize: '1.2rem',
-        fontWeight: '700',
-        color: '#0B192C',
-        fontFamily: 'Georgia, serif',
-        borderBottom: '1px solid #DFD5C4',
-        paddingBottom: '0.6rem',
-        display: 'flex',
-        alignItems: 'center',
-        gap: '0.5rem'
-      }}>
-        <FileText size={20} color="#990000" />
-        Configure MCQ Generation
-      </h2>
+    <form className="card" onSubmit={handleFormSubmit}>
+      <div className="card-header">
+        <div className="card-title-row">
+          <FileText size={20} />
+          <h2 className="card-title">Configure your session</h2>
+        </div>
+        <p className="card-subtitle">
+          Pick a source, set the level, and let the pipeline do the rest. Every question is validated before it reaches you.
+        </p>
+      </div>
 
-      {/* ── Source Mode Toggle ── */}
-      <div style={{ marginBottom: '1.5rem' }}>
-        <label style={{ ...labelStyle, marginBottom: '0.5rem' }}>Generation Source</label>
-        <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '0.4rem' }}>
+      {/* Source mode */}
+      <div className="section">
+        <span className="section-label">Generation source</span>
+        <div className="segmented">
           <button
             type="button"
+            className={`segmented-btn ${sourceMode === 'pdf' ? 'active' : ''}`}
             onClick={() => setSourceMode('pdf')}
-            style={{
-              flex: 1,
-              padding: '0.6rem 0.8rem',
-              backgroundColor: sourceMode === 'pdf' ? '#0B192C' : '#F8F4EC',
-              color: sourceMode === 'pdf' ? '#FFFDF9' : '#0B192C',
-              border: '1px solid #0B192C',
-              cursor: 'pointer',
-              fontWeight: '600',
-              fontSize: '0.85rem',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: '0.4rem',
-            }}
           >
-            <Upload size={14} />
+            <Upload size={15} />
             Upload PDF
           </button>
           <button
             type="button"
+            className={`segmented-btn ${sourceMode === 'notes' ? 'active' : ''}`}
             onClick={() => setSourceMode('notes')}
-            style={{
-              flex: 1,
-              padding: '0.6rem 0.8rem',
-              backgroundColor: sourceMode === 'notes' ? '#990000' : '#F8F4EC',
-              color: sourceMode === 'notes' ? '#FFFDF9' : '#0B192C',
-              border: '1px solid #0B192C',
-              cursor: 'pointer',
-              fontWeight: '600',
-              fontSize: '0.85rem',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: '0.4rem',
-            }}
           >
-            <Database size={14} />
-            From Indexed Notes
+            <Database size={15} />
+            From indexed notes
           </button>
         </div>
-        <p style={{ margin: 0, fontSize: '0.78rem', color: '#2C3E55' }}>
+        <p className="hint">
           {sourceMode === 'pdf'
-            ? 'Upload a PDF — text is extracted on-the-fly and sent directly to the LLM.'
-            : 'Retrieves evidence from notes already indexed via the Index Notes tab. No re-upload needed.'}
+            ? 'Text is extracted on the fly and sent straight to the model.'
+            : 'Retrieves evidence from notes already indexed — no re-upload needed.'}
         </p>
       </div>
 
-      {/* ── PDF Upload Area ── */}
+      {/* PDF upload */}
       {sourceMode === 'pdf' && (
-        <div style={{ marginBottom: '1.5rem' }}>
-          <label style={labelStyle}>
-            PDF Study Material <span style={{ color: '#990000' }}>*</span>
+        <div className="section">
+          <label className="field-label" htmlFor="gen-pdf-file-input">
+            PDF study material <span className="required">*</span>
           </label>
           <div
+            className={`dropzone ${file ? 'has-file' : ''} ${isDragging ? 'has-file' : ''}`}
             onClick={() => document.getElementById('gen-pdf-file-input').click()}
-            style={{
-              border: file ? '2px solid #0B192C' : '2px dashed #C8BBA7',
-              backgroundColor: file ? '#F9ECEC' : '#F8F4EC',
-              padding: '1.5rem',
-              textAlign: 'center',
-              cursor: 'pointer',
-              transition: 'border-color 0.2s, background-color 0.2s',
+            onDragOver={(e) => { e.preventDefault(); setIsDragging(true); }}
+            onDragLeave={() => setIsDragging(false)}
+            onDrop={handleDrop}
+            role="button"
+            tabIndex={0}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                document.getElementById('gen-pdf-file-input').click();
+              }
             }}
           >
             <input
@@ -168,244 +131,177 @@ export default function GenerationForm({ onSubmit, isSubmitting }) {
               type="file"
               accept=".pdf"
               onChange={handleFileChange}
+              onClick={(e) => e.stopPropagation()}
               style={{ display: 'none' }}
             />
             {file ? (
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem', color: '#0B192C', fontWeight: '600' }}>
-                <CheckCircle2 size={20} color="#990000" />
-                <span>{file.name} ({(file.size / 1024).toFixed(1)} KB)</span>
-              </div>
+              <span className="file-chip">
+                <CheckCircle2 size={18} />
+                {file.name} ({(file.size / 1024).toFixed(1)} KB)
+              </span>
             ) : (
-              <div>
-                <Upload size={32} color="#0B192C" style={{ marginBottom: '0.5rem' }} />
-                <p style={{ margin: 0, fontWeight: '600', color: '#0B192C' }}>
-                  Click to browse or drop your PDF here
-                </p>
-                <p style={{ margin: '0.2rem 0 0 0', fontSize: '0.8rem', color: '#2C3E55' }}>
-                  Textbooks, lecture notes, research papers (.pdf)
-                </p>
-              </div>
+              <>
+                <span className="dropzone-icon"><Upload size={21} /></span>
+                <span className="dropzone-title">Drop your PDF here, or click to browse</span>
+                <span className="dropzone-sub">Textbooks, lecture notes and research papers (.pdf)</span>
+              </>
             )}
           </div>
         </div>
       )}
 
-      {/* ── Notes / RAG Source Fields ── */}
+      {/* Notes / RAG fields */}
       {sourceMode === 'notes' && (
-        <div style={{
-          marginBottom: '1.5rem',
-          padding: '1rem',
-          backgroundColor: '#F8F4EC',
-          border: '1px solid #DFD5C4',
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-          gap: '1rem',
-        }}>
-          <div>
-            <label style={labelStyle}>
-              Subject <span style={{ color: '#990000' }}>*</span>
-            </label>
-            <select value={subject} onChange={(e) => setSubject(e.target.value)} style={fieldStyle}>
-              <option value="maths">Maths</option>
-              <option value="chemistry">Chemistry</option>
-              <option value="physics">Physics</option>
-              <option value="biology">Biology</option>
-            </select>
-            <p style={{ margin: '0.25rem 0 0 0', fontSize: '0.75rem', color: '#2C3E55' }}>
-              Must match the subject used when indexing.
-            </p>
-          </div>
-          <div>
-            <label style={labelStyle}>
-              Topic <span style={{ fontSize: '0.75rem', color: '#2C3E55', fontWeight: '400' }}>(optional)</span>
-            </label>
-            <input
-              type="text"
-              value={topic}
-              onChange={(e) => setTopic(e.target.value)}
-              placeholder="e.g. integration, thermodynamics"
-              style={fieldStyle}
-            />
-            <p style={{ margin: '0.25rem 0 0 0', fontSize: '0.75rem', color: '#2C3E55' }}>
-              Narrows retrieval to a specific topic.
-            </p>
+        <div className="section">
+          <span className="section-label">Knowledge base</span>
+          <div className="field-grid">
+            <div className="field">
+              <label className="field-label" htmlFor="gen-subject">
+                Subject <span className="required">*</span>
+              </label>
+              <select id="gen-subject" className="select" value={subject} onChange={(e) => setSubject(e.target.value)}>
+                <option value="maths">Maths</option>
+                <option value="chemistry">Chemistry</option>
+                <option value="physics">Physics</option>
+                <option value="biology">Biology</option>
+              </select>
+              <p className="field-hint">Must match the subject used when indexing.</p>
+            </div>
+            <div className="field">
+              <label className="field-label" htmlFor="gen-topic">
+                Topic <span className="optional">(optional)</span>
+              </label>
+              <input
+                id="gen-topic"
+                className="input"
+                type="text"
+                value={topic}
+                onChange={(e) => setTopic(e.target.value)}
+                placeholder="e.g. integration, thermodynamics"
+              />
+              <p className="field-hint">Narrows retrieval to a specific topic.</p>
+            </div>
           </div>
         </div>
       )}
 
-      {/* ── Main Parameters Grid ── */}
-      <div style={{
-        display: 'grid',
-        gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
-        gap: '1.25rem',
-        marginBottom: '1.5rem',
-      }}>
-        {/* Number of Questions */}
-        <div>
-          <label style={labelStyle}>Number of Questions</label>
-          <input
-            type="number"
-            min="1"
-            max="500"
-            value={numberOfQuestions}
-            onChange={(e) => setNumberOfQuestions(e.target.value)}
-            style={fieldStyle}
-          />
-        </div>
-
-        {/* Difficulty */}
-        <div>
-          <label style={labelStyle}>Difficulty Level</label>
-          <select value={difficulty} onChange={(e) => setDifficulty(e.target.value)} style={fieldStyle}>
-            <option value="easy">Easy</option>
-            <option value="medium">Medium</option>
-            <option value="hard">Hard</option>
-          </select>
-        </div>
-
-        {/* Bloom's Level */}
-        <div>
-          <label style={labelStyle}>Bloom's Taxonomy Level</label>
-          <select value={bloomLevel} onChange={(e) => setBloomLevel(e.target.value)} style={fieldStyle}>
-            <option value="remember">Remember</option>
-            <option value="understand">Understand</option>
-            <option value="apply">Apply</option>
-            <option value="analyze">Analyze</option>
-            <option value="evaluate">Evaluate</option>
-            <option value="create">Create</option>
-          </select>
-        </div>
-
-        {/* Generation Mode */}
-        <div>
-          <label style={labelStyle}>Execution Mode</label>
-          <div style={{ display: 'flex', gap: '0.5rem' }}>
-            <button
-              type="button"
-              onClick={() => setGenerationMode('parallel')}
-              style={{
-                flex: 1,
-                padding: '0.6rem',
-                backgroundColor: generationMode === 'parallel' ? '#0B192C' : '#F8F4EC',
-                color: generationMode === 'parallel' ? '#FFFDF9' : '#0B192C',
-                border: '1px solid #0B192C',
-                cursor: 'pointer',
-                fontWeight: '600',
-                fontSize: '0.8rem',
-              }}
-            >
-              Parallel
-            </button>
-            <button
-              type="button"
-              onClick={() => setGenerationMode('sequential')}
-              style={{
-                flex: 1,
-                padding: '0.6rem',
-                backgroundColor: generationMode === 'sequential' ? '#990000' : '#F8F4EC',
-                color: generationMode === 'sequential' ? '#FFFDF9' : '#0B192C',
-                border: '1px solid #0B192C',
-                cursor: 'pointer',
-                fontWeight: '600',
-                fontSize: '0.8rem',
-              }}
-            >
-              Sequential
-            </button>
+      {/* Question settings */}
+      <div className="section">
+        <span className="section-label">Question settings</span>
+        <div className="field-grid four">
+          <div className="field">
+            <label className="field-label" htmlFor="gen-count">Number of questions</label>
+            <input
+              id="gen-count"
+              className="input"
+              type="number"
+              min="1"
+              max="500"
+              value={numberOfQuestions}
+              onChange={(e) => setNumberOfQuestions(e.target.value)}
+            />
+          </div>
+          <div className="field">
+            <label className="field-label" htmlFor="gen-difficulty">Difficulty</label>
+            <select id="gen-difficulty" className="select" value={difficulty} onChange={(e) => setDifficulty(e.target.value)}>
+              <option value="easy">Easy</option>
+              <option value="medium">Medium</option>
+              <option value="hard">Hard</option>
+            </select>
+          </div>
+          <div className="field">
+            <label className="field-label" htmlFor="gen-bloom">Bloom's level</label>
+            <select id="gen-bloom" className="select" value={bloomLevel} onChange={(e) => setBloomLevel(e.target.value)}>
+              <option value="remember">Remember</option>
+              <option value="understand">Understand</option>
+              <option value="apply">Apply</option>
+              <option value="analyze">Analyze</option>
+              <option value="evaluate">Evaluate</option>
+              <option value="create">Create</option>
+            </select>
+          </div>
+          <div className="field">
+            <span className="field-label">Execution mode</span>
+            <div className="segmented">
+              <button
+                type="button"
+                className={`segmented-btn ${generationMode === 'parallel' ? 'active' : ''}`}
+                onClick={() => setGenerationMode('parallel')}
+              >
+                <Zap size={14} /> Parallel
+              </button>
+              <button
+                type="button"
+                className={`segmented-btn ${generationMode === 'sequential' ? 'active' : ''}`}
+                onClick={() => setGenerationMode('sequential')}
+              >
+                <SlidersHorizontal size={14} /> Sequential
+              </button>
+            </div>
           </div>
         </div>
       </div>
 
-      {/* ── Advanced Settings ── */}
-      <div style={{ marginBottom: '1.5rem' }}>
+      {/* Advanced settings */}
+      <div className="advanced">
         <button
           type="button"
+          className={`advanced-toggle ${isAdvancedOpen ? 'open' : ''}`}
           onClick={() => setIsAdvancedOpen(!isAdvancedOpen)}
-          style={{
-            background: 'none',
-            border: 'none',
-            color: '#990000',
-            fontWeight: '600',
-            fontSize: '0.85rem',
-            cursor: 'pointer',
-            padding: 0,
-            display: 'flex',
-            alignItems: 'center',
-            gap: '0.3rem',
-          }}
+          aria-expanded={isAdvancedOpen}
         >
-          <Sliders size={14} />
-          {isAdvancedOpen ? 'Hide Concurrency & Batch Settings' : 'Configure Concurrency & Batch Settings'}
+          <SlidersHorizontal size={15} />
+          {isAdvancedOpen ? 'Hide concurrency & batch settings' : 'Tune concurrency & batch settings'}
+          <ChevronDown size={15} />
         </button>
 
         {isAdvancedOpen && (
-          <div style={{
-            marginTop: '0.75rem',
-            padding: '1rem',
-            backgroundColor: '#F8F4EC',
-            border: '1px solid #DFD5C4',
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-            gap: '1rem',
-          }}>
-            <div>
-              <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: '600', color: '#0B192C', marginBottom: '0.2rem' }}>
-                Questions Per Batch: {questionsPerBatch}
-              </label>
-              <input
-                type="range"
-                min="1"
-                max="50"
-                value={questionsPerBatch}
-                onChange={(e) => setQuestionsPerBatch(e.target.value)}
-                style={{ width: '100%', accentColor: '#990000' }}
-              />
-            </div>
-            <div>
-              <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: '600', color: '#0B192C', marginBottom: '0.2rem' }}>
-                Max Concurrent Requests: {maxConcurrentRequests}
-              </label>
-              <input
-                type="range"
-                min="1"
-                max="20"
-                value={maxConcurrentRequests}
-                onChange={(e) => setMaxConcurrentRequests(e.target.value)}
-                style={{ width: '100%', accentColor: '#0B192C' }}
-              />
+          <div className="advanced-panel">
+            <div className="range-grid">
+              <div>
+                <div className="range-head">
+                  <span>Questions per batch</span>
+                  <span className="range-value">{questionsPerBatch}</span>
+                </div>
+                <input
+                  type="range"
+                  min="1"
+                  max="50"
+                  value={questionsPerBatch}
+                  onChange={(e) => setQuestionsPerBatch(e.target.value)}
+                  aria-label="Questions per batch"
+                />
+              </div>
+              <div>
+                <div className="range-head">
+                  <span>Max concurrent requests</span>
+                  <span className="range-value">{maxConcurrentRequests}</span>
+                </div>
+                <input
+                  type="range"
+                  min="1"
+                  max="20"
+                  value={maxConcurrentRequests}
+                  onChange={(e) => setMaxConcurrentRequests(e.target.value)}
+                  aria-label="Max concurrent requests"
+                />
+              </div>
             </div>
           </div>
         )}
       </div>
 
-      {/* ── Submit Button ── */}
-      <button
-        type="submit"
-        disabled={isSubmitDisabled}
-        style={{
-          width: '100%',
-          padding: '0.9rem',
-          backgroundColor: isSubmitDisabled ? '#DFD5C4' : '#990000',
-          color: isSubmitDisabled ? '#0B192C' : '#FFFDF9',
-          border: '2px solid #0B192C',
-          fontWeight: '700',
-          fontSize: '1rem',
-          letterSpacing: '0.03em',
-          cursor: isSubmitDisabled ? 'not-allowed' : 'pointer',
-          textTransform: 'uppercase',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          gap: '0.5rem',
-        }}
-      >
-        <Zap size={18} />
-        {isSubmitting
-          ? 'Initiating Job & Connecting WebSocket...'
-          : sourceMode === 'pdf'
-            ? 'Start MCQ Generation from PDF'
-            : 'Generate MCQs from Indexed Notes'}
-      </button>
+      <div style={{ marginTop: 22 }}>
+        <button type="submit" className="btn btn-primary btn-block primary-action" disabled={isSubmitDisabled}>
+          {isSubmitting ? <SlidersHorizontal size={18} className="spin" /> : <Zap size={18} />}
+          {isSubmitting
+            ? 'Starting your session...'
+            : sourceMode === 'pdf'
+              ? 'Generate from PDF'
+              : 'Generate from indexed notes'}
+        </button>
+        <p className="form-footer-note">Live question streaming · Four-layer validation · Rich visual rendering</p>
+      </div>
     </form>
   );
 }

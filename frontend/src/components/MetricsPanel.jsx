@@ -1,8 +1,10 @@
 import React from 'react';
-import { BarChart3, Clock, CheckCircle2, XCircle, Zap, RotateCcw } from 'lucide-react';
+import { BarChart3, Clock, Cpu, Layers3 } from 'lucide-react';
 import PlotlyRenderer from './PlotlyRenderer';
+import { useTheme } from '../theme-context';
 
 export default function MetricsPanel({ metrics }) {
+  const { theme } = useTheme();
   if (!metrics) return null;
 
   const {
@@ -21,160 +23,84 @@ export default function MetricsPanel({ metrics }) {
     time_to_25_questions_ms,
     time_to_50_questions_ms,
     time_to_100_questions_ms,
-    batch_latencies_ms = []
+    batch_latencies_ms = [],
   } = metrics;
 
   const formatMs = (ms) => (ms != null ? `${(ms / 1000).toFixed(2)}s` : 'N/A');
+  const accent = theme === 'dark' ? '#A3495E' : '#6E2233';
 
-  // Build Plotly chart data for batch latencies
   const plotData = batch_latencies_ms.length > 0 ? {
     data: [{
       x: batch_latencies_ms.map((_, i) => `Batch ${i + 1}`),
-      y: batch_latencies_ms.map(ms => Number((ms / 1000).toFixed(2))),
+      y: batch_latencies_ms.map((ms) => Number((ms / 1000).toFixed(2))),
       type: 'bar',
-      marker: {
-        color: '#990000',
-        line: { color: '#0B192C', width: 1 }
-      }
+      marker: { color: accent, line: { color: accent, width: 1 } },
     }],
     layout: {
-      title: { text: 'Individual Batch Generation Latencies (seconds)', font: { size: 14, color: '#0B192C' } },
-      xaxis: { title: 'Batch Number' },
+      title: { text: 'Batch generation latency (seconds)', font: { size: 14 } },
+      xaxis: { title: 'Batch number' },
       yaxis: { title: 'Latency (s)' },
-      margin: { l: 40, r: 20, t: 40, b: 40 }
-    }
+      margin: { l: 45, r: 20, t: 45, b: 45 },
+    },
   } : null;
 
   return (
-    <div style={{
-      backgroundColor: '#FFFDF9',
-      border: '2px solid #0B192C',
-      padding: '1.5rem',
-      marginBottom: '2rem'
-    }}>
-      <h2 style={{
-        margin: '0 0 1.25rem 0',
-        fontSize: '1.2rem',
-        fontWeight: '700',
-        color: '#0B192C',
-        fontFamily: 'Georgia, serif',
-        borderBottom: '1px solid #DFD5C4',
-        paddingBottom: '0.6rem',
-        display: 'flex',
-        alignItems: 'center',
-        gap: '0.5rem'
-      }}>
-        <BarChart3 size={20} color="#990000" />
-        Backend Throughput & Timing Metrics ({generation_mode?.toUpperCase()} Mode)
-      </h2>
-
-      {/* Summary KPI Cards Grid */}
-      <div style={{
-        display: 'grid',
-        gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))',
-        gap: '1rem',
-        marginBottom: '1.5rem'
-      }}>
-        {/* Total Time */}
-        <div style={{ backgroundColor: '#F8F4EC', border: '1px solid #0B192C', padding: '0.85rem' }}>
-          <div style={{ fontSize: '0.75rem', fontWeight: '600', color: '#2C3E55', textTransform: 'uppercase' }}>
-            Total Generation Time
-          </div>
-          <div style={{ fontSize: '1.3rem', fontWeight: '800', color: '#990000', marginTop: '0.2rem' }}>
-            {formatMs(total_time_ms)}
-          </div>
+    <section className="card metrics-card">
+      <div className="card-header">
+        <div className="card-title-row">
+          <BarChart3 size={20} />
+          <h2 className="card-title">Run insights</h2>
         </div>
+        <p className="card-subtitle">
+          Throughput, timing and execution details for this {generation_mode || 'parallel'} run.
+        </p>
+      </div>
 
-        {/* Time to First Question */}
-        <div style={{ backgroundColor: '#F8F4EC', border: '1px solid #0B192C', padding: '0.85rem' }}>
-          <div style={{ fontSize: '0.75rem', fontWeight: '600', color: '#2C3E55', textTransform: 'uppercase' }}>
-            Time to 1st Question
-          </div>
-          <div style={{ fontSize: '1.3rem', fontWeight: '800', color: '#0B192C', marginTop: '0.2rem' }}>
-            {formatMs(time_to_first_question_ms)}
-          </div>
+      <div className="kpi-grid">
+        <div className="kpi">
+          <div className="kpi-label">Total generation time</div>
+          <div className="kpi-value accent">{formatMs(total_time_ms)}</div>
         </div>
-
-        {/* Candidates vs Accepted */}
-        <div style={{ backgroundColor: '#F8F4EC', border: '1px solid #0B192C', padding: '0.85rem' }}>
-          <div style={{ fontSize: '0.75rem', fontWeight: '600', color: '#2C3E55', textTransform: 'uppercase' }}>
-            Accepted / Generated
-          </div>
-          <div style={{ fontSize: '1.3rem', fontWeight: '800', color: '#0B192C', marginTop: '0.2rem' }}>
-            {accepted_questions} / {generated_candidates}
-          </div>
+        <div className="kpi">
+          <div className="kpi-label">Time to first question</div>
+          <div className="kpi-value">{formatMs(time_to_first_question_ms)}</div>
         </div>
-
-        {/* Rejections & Retries */}
-        <div style={{ backgroundColor: '#F8F4EC', border: '1px solid #0B192C', padding: '0.85rem' }}>
-          <div style={{ fontSize: '0.75rem', fontWeight: '600', color: '#2C3E55', textTransform: 'uppercase' }}>
-            Rejected / Over-Gen Retries
-          </div>
-          <div style={{ fontSize: '1.3rem', fontWeight: '800', color: '#990000', marginTop: '0.2rem' }}>
-            {rejected_questions} / {retries}
-          </div>
+        <div className="kpi">
+          <div className="kpi-label">Accepted / generated</div>
+          <div className="kpi-value">{accepted_questions} / {generated_candidates}</div>
+        </div>
+        <div className="kpi">
+          <div className="kpi-label">Rejected / retries</div>
+          <div className="kpi-value accent">{rejected_questions} / {retries}</div>
         </div>
       </div>
 
-      {/* Detailed Milestones & Execution Specs */}
-      <div style={{
-        display: 'grid',
-        gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
-        gap: '1rem',
-        fontSize: '0.88rem',
-        marginBottom: '1rem'
-      }}>
-        {/* Milestone Milestones Table */}
-        <div style={{ border: '1px solid #DFD5C4', padding: '1rem', backgroundColor: '#F8F4EC' }}>
-          <div style={{ fontWeight: '700', color: '#0B192C', marginBottom: '0.5rem', borderBottom: '1px solid #DFD5C4', paddingBottom: '0.3rem' }}>
-            Milestone Delivery Times
-          </div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.3rem' }}>
-            <span>Extraction & Prep Time:</span>
-            <strong>{formatMs(extraction_time_ms + prompt_prep_time_ms)}</strong>
-          </div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.3rem' }}>
-            <span>Time to 25 Questions:</span>
-            <strong>{formatMs(time_to_25_questions_ms)}</strong>
-          </div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.3rem' }}>
-            <span>Time to 50 Questions:</span>
-            <strong>{formatMs(time_to_50_questions_ms)}</strong>
-          </div>
-          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-            <span>Time to 100 Questions:</span>
-            <strong>{formatMs(time_to_100_questions_ms)}</strong>
-          </div>
+      <div className="metrics-grid">
+        <div className="detail-box">
+          <div className="detail-head"><Clock size={14} style={{ marginRight: 6, verticalAlign: -2 }} />Delivery milestones</div>
+          <div className="detail-row"><span className="detail-key">Requested questions</span><span className="detail-val">{requested_questions ?? '—'}</span></div>
+          <div className="detail-row"><span className="detail-key">Extraction &amp; prep</span><span className="detail-val">{formatMs(extraction_time_ms + prompt_prep_time_ms)}</span></div>
+          <div className="detail-row"><span className="detail-key">Time to 25 questions</span><span className="detail-val">{formatMs(time_to_25_questions_ms)}</span></div>
+          <div className="detail-row"><span className="detail-key">Time to 50 questions</span><span className="detail-val">{formatMs(time_to_50_questions_ms)}</span></div>
+          <div className="detail-row"><span className="detail-key">Time to 100 questions</span><span className="detail-val">{formatMs(time_to_100_questions_ms)}</span></div>
         </div>
 
-        {/* Execution Settings */}
-        <div style={{ border: '1px solid #DFD5C4', padding: '1rem', backgroundColor: '#F8F4EC' }}>
-          <div style={{ fontWeight: '700', color: '#0B192C', marginBottom: '0.5rem', borderBottom: '1px solid #DFD5C4', paddingBottom: '0.3rem' }}>
-            Concurrency Parameters
-          </div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.3rem' }}>
-            <span>Mode:</span>
-            <strong style={{ color: generation_mode === 'parallel' ? '#0B192C' : '#990000', textTransform: 'uppercase' }}>
-              {generation_mode}
-            </strong>
-          </div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.3rem' }}>
-            <span>Max Concurrency:</span>
-            <strong>{concurrency}</strong>
-          </div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.3rem' }}>
-            <span>Batch Size:</span>
-            <strong>{batch_size}</strong>
-          </div>
-          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-            <span>Batches Executed:</span>
-            <strong>{batch_latencies_ms.length}</strong>
-          </div>
+        <div className="detail-box">
+          <div className="detail-head"><Cpu size={14} style={{ marginRight: 6, verticalAlign: -2 }} />Execution settings</div>
+          <div className="detail-row"><span className="detail-key">Mode</span><span className="detail-val">{generation_mode}</span></div>
+          <div className="detail-row"><span className="detail-key">Max concurrency</span><span className="detail-val">{concurrency}</span></div>
+          <div className="detail-row"><span className="detail-key">Batch size</span><span className="detail-val">{batch_size}</span></div>
+          <div className="detail-row"><span className="detail-key">Batches executed</span><span className="detail-val">{batch_latencies_ms.length}</span></div>
+          <div className="detail-row"><span className="detail-key">Generated candidates</span><span className="detail-val">{generated_candidates}</span></div>
         </div>
       </div>
 
-      {/* Plotly Batch Latencies Bar Chart */}
-      {plotData && <PlotlyRenderer plotData={plotData} />}
-    </div>
+      {plotData && (
+        <div className="chart-frame">
+          <div className="chart-head"><Layers3 size={14} /> Batch latency profile</div>
+          <PlotlyRenderer plotData={plotData} />
+        </div>
+      )}
+    </section>
   );
 }
